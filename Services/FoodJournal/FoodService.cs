@@ -2,7 +2,6 @@
 using FitTrack.Data.DTOs.FoodJournal;
 using FitTrack.Data.Models.FoodJournal;
 using Microsoft.EntityFrameworkCore;
-using static System.Runtime.InteropServices.JavaScript.JSType;
 
 namespace FitTrack.Services.FoodJournal;
 

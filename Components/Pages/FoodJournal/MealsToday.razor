@@ -125,10 +125,10 @@
                     <RowTemplate>
                         <MudTd DataLabel="Name">@context.FoodItem.Name</MudTd>
                         <MudTd DataLabel="Servings">@context.Servings @context.FoodItem.Units</MudTd>
-                        <MudTd DataLabel="Calories">@(context.FoodItem.Calories* context.Servings)</MudTd>
-                        <MudTd DataLabel="Carbs">@(context.FoodItem.Carbs* context.Servings)</MudTd>
-                        <MudTd DataLabel="Fats">@(context.FoodItem.Fats* context.Servings)</MudTd>
-                        <MudTd DataLabel="Protein">@(context.FoodItem.Proteins* context.Servings)</MudTd>
+                        <MudTd DataLabel="Calories">@((context.FoodItem.Calories* context.Servings).ToString("n2"))</MudTd>
+                        <MudTd DataLabel="Carbs">@((context.FoodItem.Carbs* context.Servings).ToString("n2"))</MudTd>
+                        <MudTd DataLabel="Fats">@((context.FoodItem.Fats* context.Servings).ToString("n2"))</MudTd>
+                        <MudTd DataLabel="Protein">@((context.FoodItem.Proteins* context.Servings).ToString("n2"))</MudTd>
                         <MudTd Class="d-flex justify-end">
                             <MudIconButton Icon="@Icons.Material.Filled.Delete" OnClick="() => DeleteServingAsync(context.Id)" />
                         </MudTd>
@@ -138,10 +138,10 @@
                         <MudTd DataLabel="Servings">
                             <MudNumericField @bind-Value="context.Servings" Required Min="1" />
                         </MudTd>
-                        <MudTd DataLabel="Calories">@(context.FoodItem.Calories* context.Servings)</MudTd>
-                        <MudTd DataLabel="Carbs">@(context.FoodItem.Carbs* context.Servings)</MudTd>
-                        <MudTd DataLabel="Fats">@(context.FoodItem.Fats* context.Servings)</MudTd>
-                        <MudTd DataLabel="Protein">@(context.FoodItem.Proteins* context.Servings)</MudTd>
+                        <MudTd DataLabel="Calories">@((context.FoodItem.Calories* context.Servings).ToString("n2"))</MudTd>
+                        <MudTd DataLabel="Carbs">@((context.FoodItem.Carbs * context.Servings).ToString("n2"))</MudTd>
+                        <MudTd DataLabel="Fats">@((context.FoodItem.Fats * context.Servings).ToString("n2"))</MudTd>
+                        <MudTd DataLabel="Protein">@((context.FoodItem.Proteins * context.Servings).ToString("n2"))</MudTd>
                         <MudTd Class="d-flex justify-end">
                             <MudIconButton Icon="@Icons.Material.Filled.Delete" OnClick="() => DeleteServingAsync(context.Id)" />
                         </MudTd>
@@ -151,6 +151,12 @@
         </MudExpansionPanel>
     }
 </MudExpansionPanels>
+
+<MudStack Row Spacing="6" Style="position:fixed; bottom:25px; right:25px;">
+    <MudScrollToTop>
+        <MudFab Color="Color.Primary" StartIcon="@Icons.Material.Filled.KeyboardArrowUp" />
+    </MudScrollToTop>
+</MudStack>
 
 @code {
     private double _calorieGoalTotal = 0;

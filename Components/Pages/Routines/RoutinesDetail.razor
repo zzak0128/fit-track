@@ -147,6 +147,8 @@ else
         {
             DetailRoutine = await RoutineService.GetDetailRoutineByIdAsync(RoutineId, CurrentUser);
             ExerciseList = await RoutineService.GetAllExercisesAsync();
+            
+            GetTabList(DetailRoutine.Workouts.Select(x => x.Id).FirstOrDefault());
         }
     }
 

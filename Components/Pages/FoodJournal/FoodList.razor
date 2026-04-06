@@ -37,10 +37,10 @@ else
                 <RowTemplate>
                     <MudTd DataLabel="Food">@context.Name</MudTd>
                     <MudTd DataLabel="Serving">@context.ServingSize @context.Units</MudTd>
-                    <MudTd DataLabel="Calories">@context.Calories</MudTd>
-                    <MudTd DataLabel="Carbs">@context.Carbs</MudTd>
-                    <MudTd DataLabel="Fats">@context.Fats</MudTd>
-                    <MudTd DataLabel="Protein">@context.Proteins</MudTd>
+                    <MudTd DataLabel="Calories">@context.Calories.ToString("n2")</MudTd>
+                    <MudTd DataLabel="Carbs">@context.Carbs.ToString("n2")</MudTd>
+                    <MudTd DataLabel="Fats">@context.Fats.ToString("n2")</MudTd>
+                    <MudTd DataLabel="Protein">@context.Proteins.ToString("n2")</MudTd>
                 </RowTemplate>
                 <PagerContent>
                     <MudTablePager />

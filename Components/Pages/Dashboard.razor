@@ -225,12 +225,11 @@
 
     private RecordActivityDto? _recordActivity;
 
-    private AxisChartOptions _axisChartOptions = new();
-    private ChartOptions _chartOptions = new();
+    private readonly AxisChartOptions _axisChartOptions = new();
+    private readonly ChartOptions _chartOptions = new();
 
     protected async override Task OnInitializedAsync()
     {
-        _chartOptions.ShowLabels = true;
         _chartOptions.ShowLegend = true;
         _axisChartOptions.MatchBoundsToSize = true;
 

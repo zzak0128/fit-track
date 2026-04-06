@@ -19,8 +19,11 @@ public class ActivityService : IActivityService
     public async Task<int> CreateActivityAsync(CreateActivityDto activityDto)
     {
         var context = await _contextFactory.CreateDbContextAsync();
-        Workout workout = await context.Workouts.Include(x => x.Routine).FirstOrDefaultAsync(x => x.Id == activityDto.WorkoutId) ?? throw new Exception("Unable to find the given workout.");
-        var exerciseSets = await context.ExerciseSets.Include(x => x.Exercise).Where(x => x.Workout == workout).ToListAsync();
+        Workout workout =
+            await context.Workouts.Include(x => x.Routine).FirstOrDefaultAsync(x => x.Id == activityDto.WorkoutId) ??
+            throw new Exception("Unable to find the given workout.");
+        var exerciseSets = await context.ExerciseSets.Include(x => x.Exercise).Where(x => x.Workout == workout)
+            .ToListAsync();
         List<WorkoutLog> workoutLogs = workout.ExerciseSets.Select(x => new WorkoutLog
         {
             Exercise = x.Exercise,
@@ -73,13 +76,13 @@ public class ActivityService : IActivityService
     {
         var context = await _contextFactory.CreateDbContextAsync();
         Activity activity = await context.Activities
-                        .Include(x => x.WorkoutLogs)
-                        .ThenInclude(x => x.ActivitySets)
-                        .Include(x => x.WorkoutLogs)
-                        .ThenInclude(y => y.Exercise)
-                        .ThenInclude(z => z.Thumbnails)
-                        .FirstOrDefaultAsync(x => x.Id == activityId && x.User == CurrentUser)
-                        ?? throw new Exception("Unable to find the given activity");
+                                .Include(x => x.WorkoutLogs)
+                                .ThenInclude(x => x.ActivitySets)
+                                .Include(x => x.WorkoutLogs)
+                                .ThenInclude(y => y.Exercise)
+                                .ThenInclude(z => z.Thumbnails)
+                                .FirstOrDefaultAsync(x => x.Id == activityId && x.User == CurrentUser)
+                            ?? throw new Exception("Unable to find the given activity");
 
         ActiveActivityDto activityDto = new()
         {
@@ -115,16 +118,18 @@ public class ActivityService : IActivityService
     public async Task<List<ActivityListDto>> GetActivityListAsync(ApplicationUser currentUser)
     {
         var context = await _contextFactory.CreateDbContextAsync();
-        List<ActivityListDto> activityList = await context.Activities.Include(x => x.WorkoutLogs).ThenInclude(x => x.ActivitySets).Where(x => x.User == currentUser).Select(x => new ActivityListDto
-        {
-            ActivityId = x.Id,
-            RoutineName = x.RoutineName,
-            WorkoutName = x.WorkoutName,
-            CompletedExercises = x.WorkoutLogs.Count(x => x.IsCompleted),
-            TotalExercises = x.WorkoutLogs.Count(),
-            DateCompleted = x.DateCompleted,
-            User = x.User
-        }).OrderByDescending(x => x.DateCompleted.HasValue == false).ThenByDescending(x => x.DateCompleted).ToListAsync();
+        List<ActivityListDto> activityList = await context.Activities.Include(x => x.WorkoutLogs)
+            .ThenInclude(x => x.ActivitySets).Where(x => x.User == currentUser).Select(x => new ActivityListDto
+            {
+                ActivityId = x.Id,
+                RoutineName = x.RoutineName,
+                WorkoutName = x.WorkoutName,
+                CompletedExercises = x.WorkoutLogs.Count(x => x.IsCompleted),
+                TotalExercises = x.WorkoutLogs.Count(),
+                DateCompleted = x.DateCompleted,
+                User = x.User
+            }).OrderByDescending(x => x.DateCompleted.HasValue == false).ThenByDescending(x => x.DateCompleted)
+            .ToListAsync();
 
         return activityList;
     }
@@ -225,16 +230,42 @@ public class ActivityService : IActivityService
         };
     }
 
+    public async Task UpdateRoutineExerciseWeightAsync(ActiveActivityDto activeActivity, WorkoutLogDto activeWorkout)
+    {
+        var context = await _contextFactory.CreateDbContextAsync();
+        var exerciseSet = await context.ExerciseSets
+            .Include(x => x.Exercise)
+            .Include(x => x.Workout)
+            .ThenInclude(x => x.Routine)
+            .Where(x => x.Workout.Routine.Name == activeActivity.RoutineName &&
+                        x.Workout.Name == activeActivity.WorkoutName &&
+                        x.Exercise.Id == activeWorkout.Exercise.Id )
+            .AsSplitQuery()
+            .FirstOrDefaultAsync();
+
+        if (exerciseSet is null)
+        {
+            throw new Exception("Unable to find routine exercise weight to update.");
+        }
+        
+        var sets = activeWorkout.ActivitySets;
+        exerciseSet.Weight = activeWorkout?.ActivitySets.Max(x => x.Weight) ?? exerciseSet.Weight;
+        
+        context.ExerciseSets.Update(exerciseSet);
+        await context.SaveChangesAsync();
+    }
+
     public async Task SaveActivityAsync(ActiveActivityDto completeActivity, bool isCompleted = false)
     {
         var context = await _contextFactory.CreateDbContextAsync();
         Activity activity = await context.Activities
-            .Include(x => x.WorkoutLogs)
-            .ThenInclude(x => x.ActivitySets)
-            .Include(x => x.WorkoutLogs)
-            .ThenInclude(x => x.Exercise)
-            .FirstOrDefaultAsync(x => x.Id == completeActivity.ActivityId)
-            ?? throw new Exception("Unable to find active activity.");
+                                .Include(x => x.WorkoutLogs)
+                                .ThenInclude(x => x.ActivitySets)
+                                .Include(x => x.WorkoutLogs)
+                                .ThenInclude(x => x.Exercise)
+                                .AsSplitQuery()
+                                .FirstOrDefaultAsync(x => x.Id == completeActivity.ActivityId)
+                            ?? throw new Exception("Unable to find active activity.");
 
         activity.WorkoutLogs = completeActivity.ExerciseList
             .Select(x => new WorkoutLog
@@ -247,8 +278,8 @@ public class ActivityService : IActivityService
                 }).ToList(),
                 SetCount = x.SetCount,
                 Exercise = activity.WorkoutLogs.Select(y => y.Exercise).FirstOrDefault(z => z.Id == x.Exercise.Id)
-                ?? context.Exercises.Find(x.Exercise.Id)
-                ?? throw new Exception("Unable to find an exercise to save to this workout."),
+                           ?? context.Exercises.Find(x.Exercise.Id)
+                           ?? throw new Exception("Unable to find an exercise to save to this workout."),
                 IsCompleted = x.IsCompleted
             }).ToList();
 
@@ -264,7 +295,8 @@ public class ActivityService : IActivityService
     public async Task CompleteWorkoutAsync(int logId)
     {
         var context = await _contextFactory.CreateDbContextAsync();
-        WorkoutLog log = await context.WorkoutLogs.FindAsync(logId) ?? throw new Exception("Unable to find this workout log");
+        WorkoutLog log = await context.WorkoutLogs.FindAsync(logId) ??
+                         throw new Exception("Unable to find this workout log");
         log.IsCompleted = true;
         context.WorkoutLogs.Update(log);
 
@@ -274,7 +306,8 @@ public class ActivityService : IActivityService
     public async Task CompleteActivityByIdAsync(int activityId)
     {
         var context = await _contextFactory.CreateDbContextAsync();
-        Activity activity = await context.Activities.FindAsync(activityId) ?? throw new Exception("Unable to find this activity");
+        Activity activity = await context.Activities.FindAsync(activityId) ??
+                            throw new Exception("Unable to find this activity");
 
         activity.DateCompleted = DateTime.Now;
 
@@ -285,7 +318,8 @@ public class ActivityService : IActivityService
     public async Task DeleteActivityAsync(int activityId)
     {
         var context = await _contextFactory.CreateDbContextAsync();
-        Activity activity = await context.Activities.FindAsync(activityId) ?? throw new Exception("Unable to find Activity with the given Id.");
+        Activity activity = await context.Activities.FindAsync(activityId) ??
+                            throw new Exception("Unable to find Activity with the given Id.");
 
         context.Activities.Remove(activity);
         await context.SaveChangesAsync();

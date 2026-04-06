@@ -1,5 +1,4 @@
 ﻿@page "/activity/history"
-@using FitTrack.Components.Pages.Account.Shared
 @using FitTrack.Data
 @using FitTrack.Data.DTOs.Activities
 @using FitTrack.Extensions
@@ -46,6 +45,9 @@
             <MudIconButton Icon="@Icons.Material.Filled.Delete" OnClick="() => DeleteActivityAsync(context.ActivityId)" />
         </MudTd>
     </RowTemplate>
+    <PagerContent>
+        <MudTablePager />
+    </PagerContent>
 </MudTable>
 
 <MudStack Row Justify="Justify.FlexEnd" AlignItems="AlignItems.End" Spacing="1" Style="position:fixed; bottom:25px; right:25px">

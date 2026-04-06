@@ -4,12 +4,13 @@
 @using FitTrack.Services.Activities
 @using Microsoft.AspNetCore.Identity
 
+@inject ISnackbar Snackbar
 @inject IActivityService ActivityService
 @inject UserManager<ApplicationUser> UserManager
 @inject AuthenticationStateProvider AuthenticationStateProvider
 
 <PageTitle>Workout Summary</PageTitle>
-<PageHeaderTitle Title="Workout Summary" CustomBackUrl="/activity/history" ShowBackButton />
+<PageHeaderTitle Title="Workout Summary" CustomBackUrl="/activity/history" ShowBackButton/>
 
 @if (_activity is not null && _activity.ExerciseList.Any())
 {
@@ -34,15 +35,19 @@
                     <MudStack Spacing="0" Row Breakpoint="Breakpoint.Xs">
                         <MudStack Justify="Justify.Center" AlignItems="AlignItems.Center">
                             <MudPaper Elevation="2" Outlined Width="95%" Class="mx-2 mt-2 mud-theme-primary">
-                                <MudText Align="Align.Center" Typo="Typo.h5" Inline="false">@exercise.Exercise.Name</MudText>
+                                <MudText Align="Align.Center" Typo="Typo.h5"
+                                         Inline="false">@exercise.Exercise.Name</MudText>
                             </MudPaper>
                             @if (exercise.Exercise.ImagePaths.Any())
                             {
-                                <MudImage Style="border-radius:8px" Class="ml-2 mb-2 mr-2" Elevation="3" Src="@exercise.Exercise.ImagePaths.FirstOrDefault()" Height="250" ObjectFit="ObjectFit.Cover" />
+                                <MudImage Style="border-radius:8px" Class="ml-2 mb-2 mr-2" Elevation="3"
+                                          Src="@exercise.Exercise.ImagePaths.FirstOrDefault()" Height="250"
+                                          ObjectFit="ObjectFit.Cover"/>
                             }
                             else
                             {
-                                <MudImage Style="border-radius:8px" Class="ml-2 mb-2 mr-2" Elevation="3" Height="250" Src="no-image-icon.png" ObjectFit="ObjectFit.Cover" />
+                                <MudImage Style="border-radius:8px" Class="ml-2 mb-2 mr-2" Elevation="3" Height="250"
+                                          Src="no-image-icon.png" ObjectFit="ObjectFit.Cover"/>
                             }
                         </MudStack>
                         <MudStack StretchItems="StretchItems.All">
@@ -59,9 +64,15 @@
                                 </RowTemplate>
                             </MudTable>
                             <MudStack Class="mx-3" Justify="Justify.SpaceBetween" AlignItems="AlignItems.Center" Row>
-                                <MudText Typo="Typo.subtitle2">Weight: @CalculateWeightTotal(exercise.ActivitySets) lbs</MudText>
-                                <MudText Typo="Typo.subtitle2">Reps: @exercise.ActivitySets.Sum(x => x.Repetitions)</MudText>
+                                <MudText Typo="Typo.subtitle2">
+                                    Weight: @CalculateWeightTotal(exercise.ActivitySets) lbs
+                                </MudText>
+                                <MudText Typo="Typo.subtitle2">
+                                    Reps: @exercise.ActivitySets.Sum(x => x.Repetitions)</MudText>
                             </MudStack>
+                            <MudButton Variant="Variant.Text" Color="Color.Secondary" Size="Size.Small"
+                                       OnClick="() => UpdateRoutineExerciseWeightAsync(exercise)">Update Weight for Routine
+                            </MudButton>
                         </MudStack>
                     </MudStack>
                 </MudPaper>
@@ -71,8 +82,7 @@
 }
 
 @code {
-    [Parameter]
-    public int ActivityId { get; set; }
+    [Parameter] public int ActivityId { get; set; }
 
     private ActiveActivityDto _activity = null!;
     private ApplicationUser? CurrentUser;
@@ -89,6 +99,19 @@
         {
             _activity = await ActivityService.GetActiveActivityByIdAsync(ActivityId, CurrentUser);
             GetRepWeightTotals();
+        }
+    }
+
+    private async Task UpdateRoutineExerciseWeightAsync(WorkoutLogDto workoutLog)
+    {
+        try
+        {
+            await ActivityService.UpdateRoutineExerciseWeightAsync(_activity, workoutLog);
+            Snackbar.Add("The set weight for this routine was updated.", Severity.Success);
+        }
+        catch (Exception)
+        {
+            Snackbar.Add("Unable to Update the set weight for this routine.", Severity.Error);
         }
     }
 
@@ -115,4 +138,5 @@
 
         return weight.ToString("n");
     }
+
 }

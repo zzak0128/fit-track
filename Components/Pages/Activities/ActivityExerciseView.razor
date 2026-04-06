@@ -1,0 +1,89 @@
+﻿@using FitTrack.Data.DTOs.Activities
+@using FitTrack.Data.Models.Routines
+
+<MudStack Wrap="Wrap.NoWrap">
+    <MudText Typo="Typo.h3">@ActiveExercise.Exercise.Name</MudText>
+
+    <MudCarousel TData="string"
+                 ShowArrows
+                 ShowBullets
+                 EnableSwipeGesture
+                 AutoCycle
+                 ItemsSource="ActiveExercise.Exercise.ImagePaths"
+                 Style="height:350px">
+        <ItemTemplate>
+            <div class="d-flex justify-center" style="Height:100%">
+                <MudImage ObjectFit="ObjectFit.Contain" Src="@context" FallbackSrc="no-image-icon.png"></MudImage>
+            </div>
+        </ItemTemplate>
+    </MudCarousel>
+
+    <MudCard Class="ma-3">
+        <MudCardContent>
+            @ActiveExercise.Exercise.Description
+        </MudCardContent>
+    </MudCard>
+
+    <MudText Typo="Typo.subtitle1" Color="Color.Secondary">Recommended Sets: @ActiveExercise.SetCount</MudText>
+    <MudDataGrid T="ActivitySetDto"
+                 Items="@ActiveExercise.ActivitySets"
+                 ReadOnly="false"
+                 Dense
+                 EditMode="DataGridEditMode.Cell"
+                 EditTrigger="DataGridEditTrigger.OnRowClick"
+                 CommittedItemChanges="OnSaveWorkoutAsync"
+                 Class="ma-3"
+                 Breakpoint="Breakpoint.Xs">
+        <Columns>
+            <PropertyColumn Editable="@(!ActiveExercise.IsCompleted)" Title="Weight" Property="x => x.Weight"/>
+            <PropertyColumn Editable="@(!ActiveExercise.IsCompleted)" Title="Reps" Property="x => x.Repetitions"/>
+            <TemplateColumn Editable="@(!ActiveExercise.IsCompleted)">
+                <EditTemplate>
+                    <MudStack Row Justify="Justify.FlexEnd">
+                        <MudIconButton Icon="@Icons.Material.Filled.Remove"
+                                       OnClick="() => OnRemoveSetAsync(context.Item)"></MudIconButton>
+                        <MudIconButton Icon="@Icons.Material.Filled.ContentCopy"
+                                       OnClick="() => OnAddSetAsync(context.Item)"></MudIconButton>
+                    </MudStack>
+                </EditTemplate>
+            </TemplateColumn>
+        </Columns>
+    </MudDataGrid>
+    <MudButton FullWidth Variant="Variant.Filled" StartIcon="@Icons.Material.Outlined.CheckCircle" Color="Color.Success"
+               Disabled="ActiveExercise.IsCompleted" OnClick="OnCompleteAsync">Complete this Exercise!
+    </MudButton>
+
+</MudStack>
+
+@code {
+    [Parameter] public required WorkoutLogDto ActiveExercise { get; set; }
+
+    [Parameter] public EventCallback<WorkoutLogDto> OnComplete { get; set; }
+    
+    [Parameter] public EventCallback<ActivitySetDto> OnRemoveSet { get; set; }
+    
+    [Parameter] public EventCallback<ActivitySetDto> OnAddSet { get; set; }
+    
+    [Parameter] public EventCallback<WorkoutLogDto> OnSaveWorkout { get; set; }
+    
+    private async Task OnCompleteAsync()
+    {
+        await OnComplete.InvokeAsync(ActiveExercise);
+    }
+    
+    private async Task OnSaveWorkoutAsync()
+    {
+        await OnSaveWorkout.InvokeAsync();
+    }
+
+    private async Task OnRemoveSetAsync(ActivitySetDto set)
+    {
+        await OnRemoveSet.InvokeAsync(set);
+    }
+
+    private async Task OnAddSetAsync(ActivitySetDto set)
+    {
+        await OnAddSet.InvokeAsync(set);
+    }
+
+}

@@ -11,6 +11,7 @@ public interface IActivityService
     Task DeleteActivityAsync(int activityId);
     Task<ActiveActivityDto> GetActiveActivityByIdAsync(int ActivityId, ApplicationUser CurrentUser);
     Task<List<ActivityListDto>> GetActivityListAsync(ApplicationUser currentUser);
+    Task UpdateRoutineExerciseWeightAsync(ActiveActivityDto activeActivity, WorkoutLogDto activeWorkout);
     Task CompleteWorkoutAsync(int logId);
     Task<RecentActivityDto?> GetMostRecentCompletedActivityAsync(ApplicationUser currentUser);
     Task<RecordActivityDto> GetRecordActivityAsync(ApplicationUser currentUser);

@@ -1,7 +1,6 @@
 ﻿@page "/activity/start/{ActivityId:int}"
 @using FitTrack.Data
 @using FitTrack.Data.DTOs.Activities
-@using FitTrack.Data.DTOs.ExerciseSets
 @using FitTrack.Data.DTOs.Exercises
 @using FitTrack.Services.Activities
 @using Microsoft.AspNetCore.Identity
@@ -13,151 +12,129 @@
 @inject ISnackbar Snackbar
 @inject IDialogService DialogService
 
-    <PageTitle>Start @_activity?.WorkoutName</PageTitle>
-    <PageHeaderTitle ActionMenu="mudMenu">
-        <CustomTitle>
-            <MudText Typo="Typo.h5">@_activity?.WorkoutName</MudText>
-            <MudText Color="Color.Dark" Typo="Typo.subtitle1">@_activity?.RoutineName</MudText>
-        </CustomTitle>
-    </PageHeaderTitle>
+<PageTitle>Start @_activity?.WorkoutName</PageTitle>
+<PageHeaderTitle ActionMenu="mudMenu">
+    <CustomTitle>
+        <MudText Typo="Typo.h5">@_activity?.WorkoutName</MudText>
+        <MudText Color="Color.Dark" Typo="Typo.subtitle1">@_activity?.RoutineName</MudText>
+    </CustomTitle>
+    <ChildContent>
+        <MudProgressCircular Min="0" Max="TotalExercises" Value="CompletedExercises" Rounded
+                             Color="@(CompletedExercises == TotalExercises ? Color.Success : Color.Secondary)">
+            <ChildContent>
+                <MudText Color="Color.Dark">@(CompletedExercises)/@(TotalExercises)</MudText>
+            </ChildContent>
+        </MudProgressCircular>
+    </ChildContent>
+</PageHeaderTitle>
 
-    <MudMenu @ref="mudMenu" PositionAtCursor>
-        <MudMenuItem OnClick="AddExerciseAsync">Add a Workout</MudMenuItem>
-        <MudMenuItem OnClick="RemoveWorkout" Disabled="@(_selectedWorkout is null)">Remove this Workout</MudMenuItem>
-    </MudMenu>
-    <MudStack spacing="0" Justify="Justify.SpaceBetween">
-        <MudTabs @ref="mudTabs" Elevation="1" ActiveTabClass="border-solid border-2 mud-border-primary" HideSlider Border Outlined ApplyEffectsToContainer Rounded PanelClass="pa-6">
-            @if (_activity is not null)
-            {
-                <MudContainer Gutters="false" Style="overflow:scroll">
-                    @foreach (var exercise in _activity.ExerciseList)
+<MudMenu @ref="mudMenu" PositionAtCursor>
+    <MudMenuItem OnClick="AddExerciseAsync">Add a Workout</MudMenuItem>
+    <MudMenuItem OnClick="RemoveWorkout" Disabled="@(_activeExercise is null || _activeExercise.IsCompleted)">Remove
+        this Workout
+    </MudMenuItem>
+</MudMenu>
+
+<MudStack spacing="0" Justify="Justify.SpaceBetween">
+    @if (_activity is not null)
+    {
+        <MudButtonGroup Color="Color.Primary" Variant="Variant.Outlined" OverrideStyles="false" FullWidth>
+            <MudButton Color="Color.Primary" Variant="Variant.Outlined" OnClick="PresentPreviousWorkout" Disabled="WorkoutCompleted">Prev
+            </MudButton>
+            <MudButton Color="Color.Primary" Variant="Variant.Filled" OnClick="PresentNextWorkout" Disabled="WorkoutCompleted">Next</MudButton>
+            <MudMenu Icon="@Icons.Material.Filled.ArrowDropDown" Variant="Variant.Outlined" Color="Color.Primary"
+                     Style="align-self: auto;">
+                @foreach (var exercise in _activity.ExerciseList)
+                {
+                    @if (exercise.IsCompleted)
                     {
-                        <MudTabPanel Style="max-height:65vh" Disabled="@(exercise.IsCompleted)" Icon="@(exercise.IsCompleted? Icons.Material.Rounded.Check : null)" OnClick="() => SetSelectedWorkout(exercise)">
-                            <ChildContent>
-                                <MudCarousel TData="string"
-                                             ShowArrows
-                                             ShowBullets
-                                             EnableSwipeGesture
-                                             AutoCycle
-                                             ItemsSource="exercise.Exercise.ImagePaths"
-                                             Style="height:350px">
-                                    <ItemTemplate>
-                                        <div class="d-flex justify-center" style="Height:100%">
-                                            <MudImage ObjectFit="ObjectFit.Contain" Src="@context" FallbackSrc="no-image-icon.png"></MudImage>
-                                        </div>
-                                    </ItemTemplate>
-                                </MudCarousel>
-
-                                <MudCard Class="ma-3">
-                                    <MudCardContent>
-                                        @exercise.Exercise.Description
-                                    </MudCardContent>
-                                </MudCard>
-
-                                <MudText Typo="Typo.subtitle1" Color="Color.Secondary">Recommended Sets: @exercise.SetCount</MudText>
-                                <MudDataGrid T="ActivitySetDto"
-                                             Items="exercise.ActivitySets"
-                                             ReadOnly="false"
-                                             Dense
-                                             EditMode="DataGridEditMode.Cell"
-                                             EditTrigger="DataGridEditTrigger.OnRowClick"
-                                             CommittedItemChanges="SaveWorkoutAsync"
-                                             Class="ma-3">
-                                    <Columns>
-                                        <PropertyColumn Title="Weight" Property="x => x.Weight" />
-                                        <PropertyColumn Title="Reps" Property="x => x.Repetitions" />
-                                        <TemplateColumn>
-                                            <EditTemplate>
-                                                <MudStack Row Justify="Justify.FlexEnd">
-                                                    <MudIconButton Icon="@Icons.Material.Filled.Remove" OnClick="() => RemoveSet(exercise, context.Item)"></MudIconButton>
-                                                    <MudIconButton Icon="@Icons.Material.Filled.ContentCopy" OnClick="() => AddSet(exercise, context.Item)"></MudIconButton>
-                                                </MudStack>
-                                            </EditTemplate>
-                                        </TemplateColumn>
-                                    </Columns>
-                                </MudDataGrid>
-                                <MudButton FullWidth Variant="Variant.Filled" StartIcon="@Icons.Material.Outlined.CheckCircle" Color="Color.Success" Disabled="exercise.IsCompleted" OnClick="() => CompleteWorkoutAsync(exercise)">Complete this Exercise!</MudButton>
-                            </ChildContent>
-                            <TabContent>
-                                <MudText Style="word-wrap:break-word; max-width:70%">@exercise.Exercise.Name</MudText>
-                            </TabContent>
-                        </MudTabPanel>
+                        <MudMenuItem Icon="@Icons.Material.Rounded.CheckCircle" IconColor="Color.Success"
+                                     OnClick="() => PresentWorkout(exercise)">@exercise.Exercise.Name</MudMenuItem>
                     }
-                </MudContainer>
-            }
-        </MudTabs>
+                    else
+                    {
+                        <MudMenuItem OnClick="() => PresentWorkout(exercise)">@exercise.Exercise.Name</MudMenuItem>
+                    }
+                }
+            </MudMenu>
+        </MudButtonGroup>
 
-        <MudStack Class="d-flex justify-end ma-3" Row>
-            <MudButton FullWidth Variant="Variant.Filled" StartIcon="@Icons.Material.Outlined.Pause" Color="Color.Default" OnClick="PauseActivity">Pause</MudButton>
-            <MudButton FullWidth Variant="Variant.Filled" EndIcon="@Icons.Material.Outlined.CheckCircle" Color="Color.Success" Disabled="@(_notStarted || !WorkoutCompleted)" OnClick="CompleteActivityAsync">Finish</MudButton>
-        </MudStack>
+        <MudContainer Style="overflow-y: scroll; height: 65vh">
+            @if (_activeExercise is not null && !WorkoutCompleted)
+            {
+                <ActivityExerciseView ActiveExercise="_activeExercise"
+                                      OnComplete="CompleteWorkoutAsync"
+                                      OnSaveWorkout="SaveWorkoutAsync"
+                                      OnAddSet="AddSet"
+                                      OnRemoveSet="RemoveSet"/>
+            }
+            else if (WorkoutCompleted)
+            {
+                <MudStack AlignItems="AlignItems.Center" Justify="Justify.Center" Spacing="6">
+                    <MudText Typo="Typo.h3" Color="Color.Primary">
+                        Congratulations!!
+                    </MudText>
+                    
+                    <MudText Typo="Typo.subtitle1">
+                        Keep going and add another exercise, or hit that finish button when you are all done!
+                    </MudText>
+                    <MudProgressCircular Size="Size.Large" Min="0" Max="TotalExercises" Value="CompletedExercises" Rounded
+                                         Color="@(CompletedExercises == TotalExercises ? Color.Success : Color.Secondary)">
+                        <ChildContent>
+                            <MudText Color="Color.Dark">@(CompletedExercises)/@(TotalExercises)</MudText>
+                        </ChildContent>
+                    </MudProgressCircular>
+                </MudStack>
+            }
+            else
+            {
+                <MudText>
+                    Select a workout to get started.
+                </MudText>
+            }
+        </MudContainer>
+    }
+
+    <MudStack Class="d-flex justify-end ma-3" Row>
+        <MudButton FullWidth Variant="Variant.Filled" StartIcon="@Icons.Material.Outlined.Pause" Color="Color.Default"
+                   OnClick="PauseActivity">Pause
+        </MudButton>
+        <MudButton FullWidth Variant="Variant.Filled" EndIcon="@Icons.Material.Outlined.CheckCircle"
+                   Color="Color.Success" Disabled="@(!WorkoutCompleted)" OnClick="CompleteActivityAsync">
+            Finish
+        </MudButton>
     </MudStack>
+</MudStack>
 
 
 @code {
-    [Parameter]
-    public int ActivityId { get; set; }
-
-    private MudTabs mudTabs = null!;
-    private bool _shouldLoadLastTab = false;
-
-    private bool _notStarted = true;
-
-    public int CompletedExercises
+    [Parameter] public int ActivityId { get; set; }
+    
+    private int CompletedExercises
     {
-        get { return _activity.ExerciseList.Count(x => x.IsCompleted); }
+        get { return _activity is null ? 0 : _activity.ExerciseList.Count(x => x.IsCompleted); }
     }
 
-    public int TotalExercises
-    {
-        get { return _activity.ExerciseList.Count(); }
-    }
+    private int TotalExercises => _activity is null ? 0 : _activity.ExerciseList.Count();
 
-    public bool WorkoutCompleted
-    {
-        get { return CompletedExercises == TotalExercises; }
-    }
+    private bool WorkoutCompleted => CompletedExercises == TotalExercises;
 
     private MudMenu mudMenu = null!;
 
-    private ActiveActivityDto _activity = null!;
-    private ApplicationUser? CurrentUser;
-    private WorkoutLogDto? _selectedWorkout;
+    private ActiveActivityDto? _activity;
+    private WorkoutLogDto? _activeExercise;
+    private ApplicationUser? _currentUser;
 
-    public int TabCount
-    {
-        get { return mudTabs.Panels.Count; }
-    }
-
-    protected async override Task OnInitializedAsync()
+    protected override async Task OnInitializedAsync()
     {
         var authState = await AuthenticationStateProvider.GetAuthenticationStateAsync();
-        CurrentUser = await UserManager.GetUserAsync(authState.User);
+        _currentUser = await UserManager.GetUserAsync(authState.User);
 
-        if (CurrentUser is not null)
+        if (_currentUser is not null)
         {
-            _activity = await ActivityService.GetActiveActivityByIdAsync(ActivityId, CurrentUser);
+            _activity = await ActivityService.GetActiveActivityByIdAsync(ActivityId, _currentUser);
+            _activeExercise = _activity.ExerciseList.FirstOrDefault(x => !x.IsCompleted);
         }
-    }
-
-    protected override Task OnAfterRenderAsync(bool firstRender)
-    {
-        if (firstRender)
-        {
-            _notStarted = true;
-        }
-        else
-        {
-            _notStarted = false;
-        }
-
-        if (!firstRender && _shouldLoadLastTab)
-        {
-            mudTabs.ActivatePanel(mudTabs.Panels.Last());
-            _shouldLoadLastTab = false;
-        }
-
-        return base.OnAfterRenderAsync(firstRender);
     }
 
     private async Task AddExerciseAsync()
@@ -175,12 +152,35 @@
                     ActivitySets = [new ActivitySetDto() { Weight = 0, Repetitions = 0 }]
                 });
 
-                _shouldLoadLastTab = true;
+                _activeExercise = _activity.ExerciseList.FirstOrDefault(x => x.Exercise == newExercise);
             }
             else
             {
                 Snackbar.Add("Failed to add the new exercise", Severity.Error);
             }
+        }
+    }
+
+    private void PresentWorkout(WorkoutLogDto workoutLog)
+    {
+        _activeExercise = workoutLog;
+    }
+
+    private void PresentNextWorkout()
+    {
+        var index = _activity.ExerciseList.IndexOf(_activeExercise);
+        if (index < _activity.ExerciseList.Count - 1)
+        {
+            _activeExercise = _activity.ExerciseList[index + 1];
+        }
+    }
+
+    private void PresentPreviousWorkout()
+    {
+        var index = _activity.ExerciseList.IndexOf(_activeExercise);
+        if (index > 0)
+        {
+            _activeExercise = _activity.ExerciseList[index - 1];
         }
     }
 
@@ -192,20 +192,15 @@
             await ActivityService.CompleteWorkoutAsync(log.WorkoutLogId);
         }
 
+        if (WorkoutCompleted)
+        {
+            _activeExercise = null;
+        }
+
         await SaveWorkoutAsync();
     }
 
-    private void StartWorkout()
-    {
-        _notStarted = false;
-        var activePanels = mudTabs.Panels.Where(x => x.Disabled == false && x.Visible);
-        if (activePanels.Any())
-        {
-            mudTabs.ActivatePanel(activePanels.First());
-        }
-    }
-
-    private void AddSet(WorkoutLogDto log, ActivitySetDto set)
+    private void AddSet(ActivitySetDto set)
     {
         var newSet = new ActivitySetDto
         {
@@ -213,30 +208,37 @@
             Repetitions = set.Repetitions
         };
 
-        log.ActivitySets.Add(newSet);
+        _activeExercise?.ActivitySets.Add(newSet);
     }
 
-    private void RemoveSet(WorkoutLogDto log, ActivitySetDto set)
+    private void RemoveSet(ActivitySetDto set)
     {
-        int setCount = log.ActivitySets.Count;
+        int setCount = _activeExercise.ActivitySets.Count;
         if (setCount > 1)
         {
-            log.ActivitySets.Remove(set);
+            _activeExercise?.ActivitySets.Remove(set);
         }
         else if (setCount == 1)
         {
-            _activity.ExerciseList.Remove(log);
-        }
-    }
+            var removeIndex = _activity.ExerciseList.IndexOf(_activeExercise);
+            _activity.ExerciseList.Remove(_activeExercise);
 
-    private void SetSelectedWorkout(WorkoutLogDto log)
-    {
-        _selectedWorkout = log;
+            if (removeIndex >= 1)
+            {
+                _activeExercise = _activity.ExerciseList.ElementAt(removeIndex - 1);
+            }
+            else if (removeIndex == 0 && (removeIndex + 1 < _activity.ExerciseList.Count))
+            {
+                _activeExercise = _activity.ExerciseList.ElementAt(removeIndex + 1);
+            }
+        }
     }
 
     private void RemoveWorkout()
     {
-        _activity.ExerciseList.Remove(_selectedWorkout!);
+        _activity.ExerciseList.Remove(_activeExercise);
+        _activeExercise = null;
+        PresentPreviousWorkout();
     }
 
     private async Task CompleteActivityAsync()
@@ -270,4 +272,5 @@
             Snackbar.Add("Unable to save workout, you will lose all progress if you leave the page.", Severity.Error);
         }
     }
+
 }

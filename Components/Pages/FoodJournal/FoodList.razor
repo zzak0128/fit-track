@@ -90,8 +90,8 @@ else
         var result = await createDialog.Result;
         if (!result!.Canceled)
         {
-            bool success = await createDialog.GetReturnValueAsync<bool>();
-            if (success)
+            FoodItemDto? returnItem = await createDialog.GetReturnValueAsync<FoodItemDto>();
+            if (returnItem is not null)
             {
                 createDialog.Close();
                 AllFoodItems = await FoodService.GetAllFoodAsync();

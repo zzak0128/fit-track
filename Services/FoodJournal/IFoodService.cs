@@ -16,4 +16,5 @@ public interface IFoodService
     Task<UserGoalsDto> GetUserGoalsAsync(ApplicationUser currentUser);
     Task SaveUserGoalsAsync(UserGoalsDto userGoals, ApplicationUser currentUser);
     Task UpdateFoodItemAsync(FoodItemDto foodItem);
+    Task UpdateServingAsync(MealFoodServingDto serving);
 }

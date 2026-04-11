@@ -224,6 +224,14 @@ public class FoodService : IFoodService
         await context.SaveChangesAsync();
     }
 
+    public async Task UpdateServingAsync(MealFoodServingDto serving)
+    {
+        var context = await _dbContextFactory.CreateDbContextAsync();
+        var servingToUpdate = await context.MealFoodServings.FindAsync(serving.Id) ?? throw new Exception("Unable to find this meal serving to update.");
+
+        servingToUpdate.Servings = serving.Servings;
+        await context.SaveChangesAsync();
+    }
 
     // User Goals
     public async Task<UserGoalsDto> GetUserGoalsAsync(ApplicationUser currentUser)
